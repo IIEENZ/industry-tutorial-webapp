@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวทดสอบระบบคะแนน</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    background: #0f3049; color: #f6f6e9; font: 18px/1.6 'Leelawadee UI', 'Noto Sans Thai', sans-serif; }
+  main { width: min(560px, 100%); }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: #d7eef2; }
+  .steps { display: grid; gap: 10px; }
+  button { font: inherit; text-align: left; padding: 12px 18px; border: 2px solid #4d7a98; border-radius: 4px; background: #194769; color: inherit; cursor: pointer; }
+  button:hover { border-color: #d7eef2; }
+  button:focus-visible { outline: 3px solid #f2855e; outline-offset: 2px; }
+  button:disabled { cursor: default; background: #d7eef2; color: #0f3049; border-color: #d7eef2; }
+  button.wrong { border-color: #f2855e; }
+  #status { min-height: 1.6em; margin: 16px 0 0; }
+</style>
+<main>
+  <h1>เตรียมเครื่องกลึงก่อนเปิด</h1>
+  <p>ตัวทดสอบระบบคะแนน ยังไม่ใช่โปรแกรม 3D กดตามลำดับที่ถูกต้อง กดผิดขั้นไหนจะเสียคะแนนขั้นนั้น</p>
+  <div class="steps"></div>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+  const ORDER = ['สวมแว่นนิรภัยและเก็บแขนเสื้อ', 'จับชิ้นงานให้แน่นแล้วถอดประแจหัวจับ', 'ตั้งปลายมีดให้ตรงศูนย์กลาง', 'หมุนหัวจับด้วยมือหนึ่งรอบ', 'ทดสอบปุ่มหยุดฉุกเฉินแล้วเดินเครื่อง']
+  const box = document.querySelector('.steps'), status = document.querySelector('#status')
+  const missed = new Set()
+  let next = 0, startedAt = null
+
+  for (const name of [3, 0, 4, 2, 1].map((i) => ORDER[i])) {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => {
+      startedAt ??= Date.now()
+      if (ORDER[next] !== name) {
+        missed.add(next)
+        b.classList.add('wrong')
+        status.textContent = 'ยังไม่ถึงขั้นนี้ ลองคิดว่าอะไรต้องมาก่อน'
+        return
+      }
+      box.querySelectorAll('.wrong').forEach((w) => w.classList.remove('wrong'))
+      b.disabled = true
+      next++
+      b.textContent = `${next}. ${name}`
+      status.textContent = ''
+      if (next === ORDER.length) finish()
+    }
+    box.append(b)
+  }
+
+  function finish() {
+    window.parent.postMessage({
+      type: 'sim:complete',
+      score: 100 - missed.size * 20,
+      durationSec: Math.round((Date.now() - startedAt) / 1000),
+      steps: ORDER.map((name, i) => ({ name, passed: !missed.has(i), ...(missed.has(i) && { note: 'กดผิดลำดับในขั้นนี้' }) })),
+    }, location.origin)
+  }
+</script>
+</html>
